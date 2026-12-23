@@ -256,6 +256,9 @@ assets/icons/           PWA icons
 tools/publish_release.py  idempotent Forgejo release publisher
 Dockerfile / docker-compose.yml / nginx.conf   self-hosting
 .forgejo/workflows/release.yml   syntax checks, smoke test, tag releases
+.forgejo/workflows/deps.yml      weekly dependency check + audit (ADR 0001)
+.forgejo/workflows/pull-request.yml   PR gates mirrored from release.yml
+docs/decisions/         architecture decisions (ADR 0001: weekly dependency check)
 docs/                   design notes, QA report, screenshots, roadmap
 ```
 
@@ -278,7 +281,17 @@ serving the old copy.
 CI (Forgejo Actions) runs the checks and a static smoke test on every push to
 `main`, followed by the full Playwright E2E suite; pushes of `v*` tags
 additionally build source archives and publish them as a release when the
-`RELEASE_TOKEN` repo secret is set.
+`RELEASE_TOKEN` repo secret is set. Pull requests run the same check and
+cross-browser E2E gates in `.forgejo/workflows/pull-request.yml` without any
+release steps.
+
+A weekly check (`.forgejo/workflows/deps.yml`, Mondays 03:17 UTC) runs
+in-range `npm update`, the existing validation gates when something changed,
+and a pinned `npm audit --audit-level=high` every week. It opens or refreshes
+a PR titled **Weekly dependency update** when green, opens or updates the
+issue **Weekly dependency check needs attention** when not, and otherwise
+stays quiet; releases and tags remain manual. See
+[docs/decisions/0001-weekly-dependency-check.md](docs/decisions/0001-weekly-dependency-check.md).
 
 ## Privacy
 

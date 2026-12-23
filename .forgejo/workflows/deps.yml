@@ -1,0 +1,47 @@
+# Weekly dependency check — ADR 0001 (docs/decisions/0001-weekly-dependency-check.md).
+#
+# Monday 03:17 UTC, plus `workflow_dispatch` for a run on demand. The logic is
+# `.forgejo/scripts/deps-weekly.sh`; this file only provisions Node and hands the
+# script the tokens and run id.
+#
+# What it may write: the bot branch `deps/weekly`, a PR titled "Weekly dependency
+# update", and the issue "Weekly dependency check needs attention". What it may
+# never do: tag, release, merge, or push the default branch. A dependency change
+# reaches `main` only through the PR and the normal pull_request CI that runs on it.
+name: Weekly dependency check
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-dependencies
+  cancel-in-progress: false
+
+jobs:
+  deps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check automation script syntax
+        run: bash -n .forgejo/scripts/deps-weekly.sh
+
+      - name: Weekly dependency check
+        env:
+          DEPS_TOKEN: ${{ secrets.DEPS_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: bash .forgejo/scripts/deps-weekly.sh
