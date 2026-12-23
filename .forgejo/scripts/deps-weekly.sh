@@ -36,7 +36,8 @@ set -uo pipefail
 SERVER="${GITHUB_SERVER_URL:-https://forgejo.dizi.dev}"
 API="${GITHUB_API_URL:-${SERVER%/}/api/v1}"
 REPO="${GITHUB_REPOSITORY:-}"
-RUN_URL="${SERVER%/}/${REPO}/actions/runs/${GITHUB_RUN_ID:-}"
+# Forgejo's `github.run_id` is an internal id; the UI URL uses the run number.
+RUN_URL="${SERVER%/}/${REPO}/actions/runs/${GITHUB_RUN_NUMBER:-${GITHUB_RUN_ID:-}}"
 BRANCH="deps/weekly"
 PR_TITLE="Weekly dependency update"
 ISSUE_TITLE="Weekly dependency check needs attention"
